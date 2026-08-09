@@ -139,12 +139,15 @@ void selectOptions(vector<electronics>& inventory);
 
 void deleteID(vector<electronics>& inventory);
 
+void reloadList(vector<electronics>& inventory);
+
 int main()
 {
     vector<electronics> inventory;
 
-    selectOptions(inventory);
+    reloadList(inventory);
 
+    selectOptions(inventory);
 
     return 0;
 }
@@ -159,16 +162,26 @@ void addParts(vector<electronics>& inventory)
     char exit;
 
 
-    ofstream file("parts_list.txt");
+    ofstream file("parts_list.txt", ios::app);
 
     do{
     electronics part;
 
     cout << "What is the ID number: " << endl;
 
-    do{
-    cin >> input1;
-    }while(input1 <= 0 || input1 ==);
+    do
+    {
+        cin >> input1;
+
+        if(input1 <= 0)
+        {
+            cout << "ID must be greater then 0. Try again: ";
+        }
+        else if(idExists(inventory, input1))
+        {
+            cout << "That ID is already being used. Enter another ID: ";
+        }
+    }while (input1 <= 0 || idExists(inventory, input1));
 
     part.setID(input1);
 
@@ -204,12 +217,13 @@ void addParts(vector<electronics>& inventory)
 
     part.setQuantity(input1);
 
-    file << part.getID() << " ";
-    file << part.getProductType() << " ";
-    file << part.getPartType() << " ";
-    file << part.getManufacturer() << " ";
-    file << part.getPrice() << " ";
-    file << part.getQuantity() << " " << endl;
+    file << part.getID() << endl;
+    file << part.getProductType() << endl;
+    file << part.getPartType() << endl;
+    file << part.getManufacturer() << endl;
+    file << part.getPrice() << endl;
+    file << part.getQuantity() << endl
+    ;
 
     inventory.push_back(part);
 
@@ -253,12 +267,12 @@ void deleteID(vector<electronics>& inventory)
 
             for(int j = 0; j < inventory.size(); j++)
             {
-                file << inventory[j].getID() << " ";
-                file << inventory[j].getProductType() << " ";
-                file << inventory[j].getPartType() << " ";
-                file << inventory[j].getManufacturer() << " ";
-                file << inventory[j].getPrice() << " ";
-                file << inventory[j].getQuantity() << " ";
+                file << inventory[j].getID() << ',';
+                file << inventory[j].getProductType() << ',';
+                file << inventory[j].getPartType() << ',';
+                file << inventory[j].getManufacturer() << ',';
+                file << inventory[j].getPrice() << ',';
+                file << inventory[j].getQuantity() << ',';
             }
 
             file.close();
@@ -269,6 +283,62 @@ void deleteID(vector<electronics>& inventory)
     }
     cout << "Part with that ID was not found." << endl;
 
+}
+
+
+//To reload the list you must call upon the fstream preprocessor directive.
+//create a for loop to reload everything within the list and then to 
+// be able to display accordingly by ID value
+void reloadList(vector<electronics>& inventory)
+{
+    ifstream infile("parts_list.txt");
+
+    if(!infile)
+    {
+        cout << "Could not open parts_list.txt" << endl;
+        return;
+    }
+
+    //Prevent duplicate parts if reload is called more than once
+    inventory.clear();
+
+    //getline reads strings, so I will seperate it with a comman to then read the string 
+    // and stop when a comma character arrives
+    string idString;
+    string productType;
+    string partType;
+    string manufacturer;
+    string priceString;
+    string quantityString;
+
+    while(getline(infile, idString, ',') && getline(infile, productType, ',') && getline(infile, partType, ',') && getline(infile, manufacturer, ',') && getline(infile, priceString,',') && getline(infile, quantityString))
+    {
+        int id = stoi(idString);
+        double price = stod(priceString);
+        int quantity = stoi(quantityString);
+
+        electronics part(id, productType, partType, manufacturer, price, quantity);
+
+        inventory.push_back(part);
+    }
+
+    infile.close();
+
+    cout << inventory.size() << " parts loaded " << endl;
+
+
+}
+
+bool idExists(const vector<electronics>& inventory, int id)
+{
+    for(const electronics& part : inventory)
+    {
+        if(part.getID() == id)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 
@@ -296,6 +366,14 @@ void selectOptions(vector<electronics>& inventory)
     else if(choice == 3)
     {
         deleteID(inventory);
+    }
+    else if(choice == 4)
+    {
+        cout << "See you next time!" << endl;
+    }
+    else{
+        cout << "Invalid choice." << endl;
+
     }
 
 }while(choice != 4);
